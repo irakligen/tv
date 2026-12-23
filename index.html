@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ვეკუას ტელევიზორი</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@300;500;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:1.0417vw}
+body{width:100vw;height:100vh;overflow:hidden;color:#fff;font-family:"Noto Sans Georgian",sans-serif;background:#0a1230}
+.sky{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity 2s}
+.sky.on{opacity:1}
+#night{background:linear-gradient(#070b22,#16245a 62%,#33437f)}
+#dawn{background:linear-gradient(#243a75,#a8627c 62%,#f0a56b)}
+#day{background:linear-gradient(#1a5fa8,#3f8fd0 60%,#8cc3e6)}
+#dusk{background:linear-gradient(#1b2358,#7d3f74 60%,#e2795a)}
+svg.hills{position:absolute;left:0;bottom:0;width:100%;height:46%}
+.flake{position:absolute;top:-3%;width:.5rem;height:.5rem;border-radius:50%;background:#fff;opacity:.6;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(3rem,60rem,0)}}
+.main{position:absolute;left:5rem;right:5rem;top:4rem;bottom:4rem}
+#title{font-size:1.9rem;font-weight:500}
+#clock{position:absolute;top:8.5rem;left:0;font-size:15rem;line-height:1;font-weight:300;white-space:nowrap}
+#date{position:absolute;top:24.8rem;left:.6rem;font-size:2.4rem;font-weight:500}
+#wx{position:absolute;right:0;top:0;text-align:right;opacity:0;transition:opacity .6s}
+#wx.on{opacity:1}
+#temp{font-size:5.4rem;line-height:1.1;font-weight:300}
+#desc,#city{font-size:1.7rem;line-height:1.5}
+.tiles{position:absolute;left:0;bottom:0;display:flex}
+.tile{width:22rem;height:12.4rem;margin-right:2rem;border-radius:1.6rem;padding:1.5rem 1.8rem;display:flex;flex-direction:column;justify-content:space-between;font-size:1.8rem;font-weight:500;color:#fff;background:#101b3dcc;border:.25rem solid transparent;outline:0;transition:transform .18s;cursor:pointer}
+.tile:focus{transform:scale(1.07);border-color:#fff}
+.tile svg{width:5rem;height:5rem}
+#yt{background:#c4161c}
+#more{position:absolute;left:0;top:0;right:0;bottom:0;background:#0a1230;display:none;padding:5rem}
+#more.on{display:block}
+#more h2{font-size:2.6rem;font-weight:500;margin-bottom:4rem}
+#days{display:flex}
+.d{flex:1;margin-right:1.4rem;padding:2.2rem 1.4rem;border-radius:1.4rem;background:#1a2857;font-size:1.6rem;line-height:1.5}
+.d b{display:block;font-size:3rem;font-weight:500;margin:1.4rem 0 0}
+.d i{font-style:normal;color:#b9c6ee;font-size:2rem}
+.d p{margin-top:1.4rem;font-size:1.35rem;min-height:4rem}
+#more small{display:block;margin-top:3rem;font-size:1.5rem;color:#b9c6ee}
+body.quiet .tiles,body.quiet #title{visibility:hidden}
+</style>
+</head>
+<body>
+<div class="sky" id="night"></div><div class="sky" id="dawn"></div><div class="sky" id="day"></div><div class="sky" id="dusk"></div>
+<svg class="hills" viewBox="0 0 1920 500" preserveAspectRatio="none">
+<path fill="#1c2b5c" opacity=".55" d="M0 300 210 130 340 220 560 40 760 230 930 110 1130 260 1370 70 1560 220 1720 120 1920 250V500H0z"/>
+<path fill="#121d45" opacity=".8" d="M0 380 260 240 470 340 720 200 980 350 1240 230 1500 350 1740 250 1920 340V500H0z"/>
+<path fill="#0a1230" d="M0 440Q480 360 960 430T1920 410V500H0z"/></svg>
+<div id="snow"></div>
+<div class="main">
+ <div id="title">ვეკუას ტელევიზორი</div>
+ <div id="wx"><div id="temp"></div><div id="desc"></div><div id="city"></div></div>
+ <div id="clock"></div><div id="date"></div>
+ <div class="tiles">
+  <div class="tile" id="yt" tabindex="0"><svg viewBox="0 0 48 48"><path fill="#fff" d="M14 7v34l28-17z"/></svg>YouTube</div>
+  <div class="tile" id="fc" tabindex="0"><svg viewBox="0 0 48 48"><circle cx="18" cy="17" r="9" fill="#ffd166"/><path fill="#fff" d="M15 40a9 9 0 0 1 0-18 12 12 0 0 1 22 3 7.500 7.500 0 0 1 0 15z"/></svg>ამინდი</div>
+  <div class="tile" id="ck" tabindex="0"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><circle cx="24" cy="24" r="19"/><path d="M24 13v12l8 5"/></svg>საათი</div>
+ </div>
+</div>
+<div id="more"><h2>ამინდი</h2><div id="days"></div><small>დაბრუნება: Back</small></div>
+<script>
+// Place for the weather. Change these three to move it.
+var CITY='ქუთაისი', LAT=42.27, LON=42.70;
+var YT='https://www.youtube.com/tv';
+var WD=['კვირა','ორშაბათი','სამშაბათი','ოთხშაბათი','ხუთშაბათი','პარასკევი','შაბათი'];
+var MO=['იანვარი','თებერვალი','მარტი','აპრილი','მაისი','ივნისი','ივლისი','აგვისტო','სექტემბერი','ოქტომბერი','ნოემბერი','დეკემბერი'];
+function $(i){return document.getElementById(i)}
+var rise=7.5, set=19, tiles=[$('yt'),$('fc'),$('ck')], at=0, wx=null;
+function sky(c){
+  var h=c.getHours()+c.getMinutes()/60;
+  var n=Math.abs(h-rise)<.75?'dawn':Math.abs(h-set)<.75?'dusk':(h>rise&&h<set)?'day':'night';
+  ['night','dawn','day','dusk'].forEach(function(x){$(x).className='sky'+(x===n?' on':'')});
+}
+function tick(){
+  var c=new Date(), m=c.getMinutes();
+  $('clock').textContent=c.getHours()+':'+(m<10?'0':'')+m;
+  $('date').textContent=WD[c.getDay()]+', '+c.getDate()+' '+MO[c.getMonth()];
+  sky(c);
+}
+function word(k){
+  if(k===0)return 'მზიანი'; if(k<3)return 'ნაწილობრივ ღრუბლიანი'; if(k===3)return 'ღრუბლიანი';
+  if(k<50)return 'ნისლი'; if(k<60)return 'ჟინჟღლი'; if(k<70||(k>=80&&k<83))return 'წვიმა'; if(k<80||k===85||k===86)return 'თოვლი'; return 'ჭექა-ქუხილი';
+}
+function hour(s){return +s.slice(11,13)+ +s.slice(14,16)/60}
+function draw(){
+  if(!wx)return;
+  var c=wx.current,d=wx.daily;
+  $('temp').textContent=Math.round(c.temperature_2m)+'°';
+  $('desc').textContent=(c.weather_code===0&&!c.is_day)?'მოწმენდილი':word(c.weather_code);
+  $('city').textContent=CITY; $('wx').className='on';
+  rise=hour(d.sunrise[0]); set=hour(d.sunset[0]); tick();
+  $('days').innerHTML=d.time.map(function(t,i){
+    var p=t.split('-'),w=new Date(+p[0],p[1]-1,+p[2]).getDay();
+    return '<div class="d">'+(i?WD[w]:'დღეს')+'<b>'+Math.round(d.temperature_2m_max[i])+'°</b><i>'+Math.round(d.temperature_2m_min[i])+'°</i><p>'+word(d.weather_code[i])+'</p></div>';
+  }).join('');
+}
+function weather(){
+  var x=new XMLHttpRequest();
+  x.open('GET','https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=5&timezone=auto');
+  x.onload=function(){try{var j=JSON.parse(x.responseText);if(j.current){wx=j;draw()}}catch(e){}};
+  x.send();
+}
+function open_(i){
+  if(i===0)location.href=YT;
+  if(i===1&&wx)$('more').className='on';
+  if(i===2)document.body.className='quiet';
+}
+function shut(){
+  if($('more').className){$('more').className='';return true}
+  if(document.body.className){document.body.className='';return true}
+  return false;
+}
+tiles.forEach(function(t,i){t.onclick=function(e){e.stopPropagation();at=i;open_(i)}});
+document.onclick=function(){shut();tiles[at].focus()};
+document.addEventListener('keydown',function(e){
+  var k=e.keyCode, back=k===8||k===27||k===461||k===10009;
+  if(back||(k>=37&&k<=40)||k===13)e.preventDefault();
+  if(back){if(!shut())window.close();return}
+  if(document.body.className||$('more').className){if(k===13||(k>=37&&k<=40))shut();return}
+  if(k===39)at=Math.min(at+1,2); if(k===37)at=Math.max(at-1,0);
+  tiles[at].focus();
+  if(k===13)open_(at);
+});
+(function(){ // light snow from 15 December to 14 January
+  var c=new Date(),m=c.getMonth(),d=c.getDate(),h='';
+  if(!((m===11&&d>14)||(m===0&&d<15)))return;
+  for(var i=0;i<16;i++)h+='<div class="flake" style="left:'+(i*6.2)+'%;animation-duration:'+(11+i*7%9)+'s;animation-delay:-'+(i*5%13)+'s"></div>';
+  $('snow').innerHTML=h;
+})();
+tick();setInterval(tick,5000);weather();setInterval(weather,1200000);tiles[0].focus();
+</script>
+</body>
+</html>
